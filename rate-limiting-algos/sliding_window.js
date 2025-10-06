@@ -20,24 +20,26 @@ const rateLimiter = async (req, res, next) => {
 
   const ip = req.headers['x-forwarded-for'] || req.ip;
   const key = `rate_limit: ${ip}`;
-
+  const now = Date.now() / 1000; // Converts into seconds
+  
+  console.log(`IP: ${ip}`);
+  
   try{
-    console.log(key);
     
-    let requests  = await redis.get(key);
+    // Removed all requests which are older than WINDOW_EXPIRY
+    await redis.zremrangebyscore(key, 0, now - WINDOW_EXPIRY);
+    
+    let requests  = await redis.zcount(key, "-inf", "+inf");
 
-    if(requests == null){
-      await redis.set(key, 1, "EX", WINDOW_EXPIRY);
-      requests = 1;
-    } else {
-      requests = await redis.incr(key);
+    if(requests > MAX_REQ){
+      return res.status(429).json({message : "You have exceeded the request limit"})
     }
 
-    if(requests < MAX_REQ){
-      next();
-    } else {
-      res.status(429).json({message : "You have exceeded the request limit"})
-    }
+    // Added the current request into the sorted set
+    await redis.zadd(key, now, now);
+    await redis.expire(key, WINDOW_EXPIRY);
+
+    next();
 
   } catch(error){
     console.error(error);
@@ -45,9 +47,9 @@ const rateLimiter = async (req, res, next) => {
   }
 }
 
-app.use(rateLimiter);
+app.use(rateLimiter); // applying middleware globally
 
-app.get('/rate-limiting', rateLimiter, (req, res) => {
+app.get('/rate-limiting', (req, res) => {
   res.status(200).json({message : "API Called!"});
 });
 

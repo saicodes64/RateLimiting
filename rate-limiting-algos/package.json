@@ -1,9 +1,10 @@
 {
-  "name": "fixed_window",
+  "name": "rate_limi",
   "version": "1.0.0",
-  "main": "app.js",
+  "main": "sliding_window.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start" : "nodemon main"
   },
   "keywords": [],
   "author": "",
