@@ -1,7 +1,7 @@
 {
   "name": "rate_limi",
   "version": "1.0.0",
-  "main": "sliding_window.js",
+  "main": "leaky_bucket.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start" : "nodemon main"
